@@ -1,5 +1,5 @@
 from fastapi import FastAPI, HTTPException, status, Depends, Response
-from app.schemas.repository import RepositoryRequest
+from app.schemas.repository import RepositoryRequest, RepositoryResponse
 from app.services.repository_service import save_repository
 from sqlalchemy.orm import Session
 from app.database.connection import get_db
@@ -14,9 +14,9 @@ def health_check():
     return {"status": "healthy"}
 
 @app.post("/repository", status_code = status.HTTP_201_CREATED, 
-          responses={
-        200: {"description": "Existing repository returned"}
-    })
+        responses={
+        200: {"description": "Existing repository returned", "model": RepositoryResponse}
+}, response_model = RepositoryResponse)
 def create_repository(repo_request: RepositoryRequest, response: Response, db:Session = Depends(get_db)):
     try:
         repository, created = save_repository(repo_request.repo_url, db)
