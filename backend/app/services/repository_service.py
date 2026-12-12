@@ -7,7 +7,6 @@ from sqlalchemy import select
 from app.utils.url_utils import normalize_repository_url
 
 
-
 def process_repository(repo_url: str):
     if(not validate_repository_url(repo_url)):
         raise ValueError("Invalid repository URL")
@@ -38,7 +37,7 @@ def save_repository(repo_url:str, db:Session)->tuple[Repository, bool]:
         db.commit()
     except IntegrityError:
         db.rollback()
-        existing_repository = get_repository_by_url(processed["repo_url"], db)
+        existing_repository = get_repository_by_url(repo_url, db)
         if existing_repository is not None:
             return (existing_repository, False)
         raise
@@ -55,3 +54,4 @@ def get_repository_by_url(repo_url:str, db:Session):
     result = db.execute(statement)
     existing_repository = result.scalar_one_or_none()
     return existing_repository
+
