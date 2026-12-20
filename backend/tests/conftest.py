@@ -6,7 +6,9 @@ from dotenv import load_dotenv
 from sqlalchemy import create_engine
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import sessionmaker
-
+from app.clients.github_client import GitHubClient
+from unittest.mock import MagicMock
+from app.services.repository_service import fetch_repository_metadata
 from app.database.models import Repository
 
 BASE_DIR = Path(__file__).resolve().parents[1]
@@ -59,3 +61,31 @@ def db_session(test_engine):
 
         with test_engine.begin() as connection:
             connection.execute(Repository.__table__.delete())
+
+@pytest.fixture
+def github_metadata():
+    return {
+        "id": 10270250,
+        "owner": {"login": "react"},
+        "name": "react",
+        "html_url": "https://github.com/react/react",
+        "description": "A JavaScript library for building user interfaces",
+        "default_branch": "main",
+        "language": "JavaScript",
+        "size": 120000,
+        "stargazers_count": 200000,
+        "forks_count": 50000,
+        "archived": False,
+        "private": False,
+        "created_at": "2013-05-24T16:15:54Z",
+        "updated_at": "2026-12-10T10:00:00Z",
+        "pushed_at": "2026-12-09T10:00:00Z"
+    }
+
+@pytest.fixture
+def mock_github(github_metadata):
+    github = MagicMock(spec=GitHubClient)
+
+    github.fetch_repository_metadata.return_value = github_metadata
+
+    return github
