@@ -5,6 +5,8 @@ from app.services.repository_service import save_repository
 import pytest
 from datetime import datetime, timezone
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from pydantic import ValidationError
+from app.clients.github_exceptions import GitHubAPIError
 
 
 
@@ -164,3 +166,25 @@ def test_save_repository_handles_sqlalchemy_error(mock_github):
     mock_db.refresh.assert_not_called()
     mock_db.rollback.assert_called_once()
 
+def test_save_repository_rejects_invalid_metadata(mock_github):
+    repo_url = "https://github.com/Facebook/React.git/"
+    mock_db = MagicMock(spec = Session)
+    mock_db.execute.return_value.scalar_one_or_none.return_value = None
+    mock_github.fetch_repository_metadata.return_value = {
+        "id": 10270250
+    }
+    with pytest.raises(
+        GitHubAPIError,
+        match="GitHub returned an invalid repository metadata response"
+    ) as exc_info:
+        save_repository(repo_url, mock_db, mock_github)
+    assert isinstance(
+        exc_info.value.__cause__,
+        ValidationError
+    )
+    mock_db.execute.assert_called_once()
+    mock_github.fetch_repository_metadata.assert_called_once_with("facebook", "react")
+    mock_db.add.assert_not_called()
+    mock_db.commit.assert_not_called()
+    mock_db.refresh.assert_not_called()
+    mock_db.rollback.assert_called_once()

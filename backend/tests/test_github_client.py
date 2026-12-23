@@ -226,4 +226,60 @@ def test_client_cleanup_on_failure():
                 "react", "react"
             )
     assert github.client.is_closed is True
+
+@pytest.mark.parametrize(
+    "branch, truncated",
+    [
+        ("main", False),
+        ("master", False),
+        ("develop", True),
+    ]
+)
+def test_fetch_repository_tree_success(branch, truncated):
+    expected_data = {
+        "sha": "root-tree-sha",
+        "tree": [
+            {
+                "path": "src",
+                "type": "tree",
+                "mode": "040000",
+                "sha": "directory-sha"
+            },
+            {
+                "path": "src/main.py",
+                "type": "blob",
+                "mode": "040000",
+                "sha": "file-sha",
+                "size": 2400
+            }
+        ],
+        "truncated": truncated
+    }
+    def handler(request):
+        assert request.method == "GET"
+        assert request.url.host == "api.github.com"
+        
+        assert request.url.path == (
+            f"/repos/react/react/git/trees/{branch}"
+        )
+        assert request.url.params.get("recursive") == "1"
+        assert request.headers["Authorization"] == (
+            "Bearer test-token"
+        )
+
+        return httpx.Response(
+            status_code=200,
+            json=expected_data
+        )
+    transport = httpx.MockTransport(handler)
     
+    with GitHubClient(
+        transport=transport,
+        token="test-token"
+    ) as github:
+
+        result = github.fetch_repository_tree(
+            "react", "react", branch
+        )
+
+    assert result == expected_data

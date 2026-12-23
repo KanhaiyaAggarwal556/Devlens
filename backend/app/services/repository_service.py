@@ -1,13 +1,15 @@
 from urllib.parse import urlparse
+from pydantic import ValidationError
 from app.services.validate_repository_service import validate_repository_url
 from app.database.models import Repository
-from sqlalchemy.exc import SQLAlchemyError, IntegrityError
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from sqlalchemy import select
 from app.utils.url_utils import normalize_repository_url
 from app.clients.github_client import GitHubClient
 from app.schemas.github_schema import GitHubRepositoryMetadata
 from datetime import datetime, timezone
+from app.clients.github_exceptions import GitHubAPIError
 
 
 def process_repository(repo_url: str):
@@ -113,9 +115,10 @@ def fetch_repository_metadata(
     data = github.fetch_repository_metadata(
         owner, repository
     )
-
-    metadata = GitHubRepositoryMetadata.model_validate(data)
-
+    try:
+        metadata = GitHubRepositoryMetadata.model_validate(data)
+    except ValidationError as error :
+        raise GitHubAPIError("GitHub returned an invalid repository metadata response") from error
     return metadata
 
 

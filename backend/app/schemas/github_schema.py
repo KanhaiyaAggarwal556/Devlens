@@ -1,6 +1,7 @@
 from datetime import datetime
 
 from pydantic import BaseModel, Field, AliasPath
+from typing import Literal, List
 
 
 class GitHubRepositoryMetadata(BaseModel):
@@ -46,3 +47,15 @@ class GitHubRepositoryMetadata(BaseModel):
     github_pushed_at: datetime | None = Field(
         alias="pushed_at"
     )
+
+class GitHubTreeEntry(BaseModel):
+    path: str
+    type: Literal["tree", "blob", "commit"]
+    mode: str
+    sha: str
+    size: int | None = Field(default=None, ge=0)
+
+class GitHubRepositoryTree(BaseModel):
+    sha: str
+    tree: List[GitHubTreeEntry]
+    truncated: bool

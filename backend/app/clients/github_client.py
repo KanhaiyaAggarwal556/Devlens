@@ -116,6 +116,14 @@ class GitHubClient:
         return self._request(
             f"/repos/{owner}/{repository}"
         )
-
+    def fetch_repository_tree(
+        self,
+        owner: str,
+        repository: str,
+        branch: str
+    ) -> dict:
+        return self._request(
+            f"/repos/{owner}/{repository}/git/trees/{branch}?recursive=1"
+        )
     def close(self):
         self.client.close()

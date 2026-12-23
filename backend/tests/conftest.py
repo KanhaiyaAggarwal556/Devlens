@@ -8,7 +8,6 @@ from sqlalchemy.engine import make_url
 from sqlalchemy.orm import sessionmaker
 from app.clients.github_client import GitHubClient
 from unittest.mock import MagicMock
-from app.services.repository_service import fetch_repository_metadata
 from app.database.models import Repository
 
 BASE_DIR = Path(__file__).resolve().parents[1]
