@@ -283,3 +283,38 @@ def test_fetch_repository_tree_success(branch, truncated):
         )
 
     assert result == expected_data
+
+def test_fetch_repository_blob_success():
+    mock_response = {
+        "sha": "abc123",
+        "size": 14,
+        "encoding": "base64",
+        "content": "cHJpbnQoIkhlbGxvIik=",
+        "url": "https://api.github.com/repos/react/react/git/blobs/abc123"
+    }
+    def handler(request:httpx.Request)-> httpx.Response:
+        assert request.method == "GET"
+        assert request.url.host == "api.github.com"
+        
+        assert request.url.path == (
+            "/repos/react/react/git/blobs/abc123"
+        )
+        assert request.headers["Authorization"] == (
+            "Bearer test-token"
+        )
+        assert not request.url.query
+        return httpx.Response(
+            status_code=200,
+            json=mock_response
+        )
+    transport = httpx.MockTransport(handler)
+    with GitHubClient(
+        transport=transport,
+        token="test-token"
+    ) as github:
+
+        result = github.fetch_repository_blob(
+            "react", "react", "abc123"
+        )
+
+    assert result == mock_response

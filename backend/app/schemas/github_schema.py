@@ -59,3 +59,9 @@ class GitHubRepositoryTree(BaseModel):
     sha: str
     tree: List[GitHubTreeEntry]
     truncated: bool
+
+class GitHubBlobResponse(BaseModel):
+    sha:str
+    size: int = Field(ge = 0)
+    encoding: str
+    content: str
